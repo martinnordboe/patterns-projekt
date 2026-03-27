@@ -1,0 +1,137 @@
+﻿<Window x:Class="TestBrush.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="Paint" Height="720" Width="1200"
+        Background="#2B2B2B">
+
+	<Window.Resources>
+		<Style x:Key="ToolButtonStyle" TargetType="Button">
+			<Setter Property="Width" Value="80"/>
+			<Setter Property="Height" Value="34"/>
+			<Setter Property="Margin" Value="3,0"/>
+			<Setter Property="Background" Value="#3C3C3C"/>
+			<Setter Property="Foreground" Value="#DDDDDD"/>
+			<Setter Property="BorderBrush" Value="#555"/>
+			<Setter Property="BorderThickness" Value="1"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Style.Triggers>
+				<Trigger Property="IsMouseOver" Value="True">
+					<Setter Property="Background" Value="#505050"/>
+				</Trigger>
+			</Style.Triggers>
+		</Style>
+
+		<Style x:Key="ActiveToolButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolButtonStyle}">
+			<Setter Property="Background" Value="#0078D4"/>
+			<Setter Property="BorderBrush" Value="#005A9E"/>
+		</Style>
+
+		<Style x:Key="UnimplementedToolButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolButtonStyle}">
+			<Setter Property="Opacity" Value="0.4"/>
+			<Setter Property="Cursor" Value="Arrow"/>
+		</Style>
+
+	</Window.Resources>
+
+	<Grid>
+		<Grid.RowDefinitions>
+			<RowDefinition Height="50"/>
+			<RowDefinition Height="*"/>
+			<RowDefinition Height="28"/>
+		</Grid.RowDefinitions>
+
+		<Border Grid.Row="0" Background="#333333" BorderBrush="#444" BorderThickness="0,0,0,1">
+			<StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0">
+
+				<StackPanel Margin="0, 0, 10, 0" VerticalAlignment="Center" Orientation="Horizontal">
+					<Button x:Name="BrushButton" Content="Pensel" Style="{StaticResource ActiveToolButtonStyle}" Click="BrushButton_Click"/>
+
+					<Button x:Name="EraserButton" Content="⬜ Viskelæder" Style="{StaticResource ToolButtonStyle}" Click="EraserButton_Click"/>
+				</StackPanel>
+
+				<StackPanel Margin="20, 0, 20, 0" VerticalAlignment="Center" Orientation="Horizontal">
+					<Button Content="Undo" Style="{StaticResource ToolButtonStyle}" IsEnabled="{Binding CanUndo}" Click="UndoButton_Click"/>
+
+					<Button Content="Redo" Style="{StaticResource ToolButtonStyle}" IsEnabled="{Binding CanRedo}" Click="RedoButton_Click"/>
+				</StackPanel>
+
+				<StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0">
+					<TextBlock Text="Farve:" Foreground="#CCCCCC" VerticalAlignment="Center" Margin="0,0,6,0"/>
+					<Border Width="32" Height="32" BorderBrush="#777" BorderThickness="1" Cursor="Hand" MouseLeftButtonUp="ColorPicker_Click">
+						<Rectangle x:Name="ColorPreview" Fill="{Binding ActiveColorBrush}"/>
+					</Border>
+				</StackPanel>
+
+				<StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0">
+					<TextBlock Text="Pensel:" Foreground="#CCCCCC" VerticalAlignment="Center" Margin="0,0,6,0"/>
+					<Slider x:Name="BrushSlider" Minimum="1" Maximum="100" Value="{Binding BrushSize, Mode=TwoWay}" Width="100" VerticalAlignment="Center"/>
+					<TextBlock Text="{Binding BrushSize}" Foreground="#CCCCCC" VerticalAlignment="Center" Margin="4,0,0,0" MinWidth="24"/>
+				</StackPanel>
+
+				<StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0">
+					<TextBlock Text="Størrelse X gange" Foreground="#CCCCCC" VerticalAlignment="Center" Margin="0,0,6,0"/>
+					<Slider Minimum="0.1" Maximum="5.0" Value="{Binding SizeScale, Mode=TwoWay}" Width="80" VerticalAlignment="Center"/>
+					<TextBlock Text="{Binding SizeScale, StringFormat={}{0:F1}}" Foreground="#CCCCCC" VerticalAlignment="Center" Margin="4,0,0,0" MinWidth="32"/>
+				</StackPanel>
+
+				<Button Content="Gem" Style="{StaticResource ToolButtonStyle}" Click="SaveButton_Click"/>
+
+				<Button Content="Importer" Style="{StaticResource ToolButtonStyle}" Click="ImportButton_Click" ToolTip="Importer billede ind på lærredet"/>
+
+			</StackPanel>
+		</Border>
+
+
+		<ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#1E1E1E">
+			<Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20">
+				<Grid Width="800" Height="600" Cursor="None">
+
+					<Rectangle>
+						<Rectangle.Fill>
+							<DrawingBrush TileMode="Tile" Viewport="0,0,16,16" ViewportUnits="Absolute">
+								<DrawingBrush.Drawing>
+									<DrawingGroup>
+										<GeometryDrawing Brush="#CCCCCC">
+											<GeometryDrawing.Geometry>
+												<RectangleGeometry Rect="0,0,16,16"/>
+											</GeometryDrawing.Geometry>
+										</GeometryDrawing>
+										<GeometryDrawing Brush="#EEEEEE">
+											<GeometryDrawing.Geometry>
+												<GeometryGroup>
+													<RectangleGeometry Rect="0,0,8,8"/>
+													<RectangleGeometry Rect="8,8,8,8"/>
+												</GeometryGroup>
+											</GeometryDrawing.Geometry>
+										</GeometryDrawing>
+									</DrawingGroup>
+								</DrawingBrush.Drawing>
+							</DrawingBrush>
+						</Rectangle.Fill>
+					</Rectangle>
+
+					<Image x:Name="PaintImage" Stretch="None" MouseDown="PaintImage_MouseDown" MouseMove="PaintImage_MouseMove" MouseUp="PaintImage_MouseUp" MouseEnter="PaintImage_MouseEnter" MouseLeave="PaintImage_MouseLeave"/>
+
+					<Canvas x:Name="CursorOverlay" IsHitTestVisible="False">
+						<Ellipse x:Name="BrushCursor" Width="{Binding BrushSize}" Height="{Binding BrushSize}" Stroke="White" StrokeThickness="1" Visibility="Hidden">
+							<Ellipse.Effect>
+								<DropShadowEffect Color="Black" BlurRadius="2" ShadowDepth="0" Opacity="0.8"/>
+							</Ellipse.Effect>
+						</Ellipse>
+					</Canvas>
+
+				</Grid>
+			</Grid>
+		</ScrollViewer>
+
+		<Border Grid.Row="2" Background="#2B2B2B" BorderBrush="#444" BorderThickness="0,1,0,0">
+			<StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0">
+				<TextBlock Text="{Binding MouseCoordinates}" Foreground="#AAAAAA" FontFamily="Consolas" FontSize="12"/>
+			</StackPanel>
+		</Border>
+
+	</Grid>
+</Window>
